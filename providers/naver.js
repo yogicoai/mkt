@@ -50,6 +50,7 @@ module.exports = {
       out.push({
         platform: name,
         spend: a.spend, conversions: a.conversions, convValue: a.convValue,
+        imp: a.imp, clk: a.clk, // 노출·클릭 — 계산해두고 누락돼 있던 필드(export CPC/CTR용)
         buyCnt: a.buyCnt, buyVal: a.buyVal, cartCnt: a.cartCnt, cartVal: a.cartVal,
         // 잔액(비즈머니)은 계정 공통 → 첫 행에만 1회 표시(합계 중복 방지)
         balance: balShown ? null : (biz ? biz.bizmoney : null),

@@ -134,7 +134,7 @@ module.exports = {
       advertiserIds: advIds,
       currency: 'KRW',
       dimensions: ['Day'],
-      metrics: ['AdvertiserCost', 'SalesPc30dPv24h', 'RevenueGeneratedPc30dPv24h'],
+      metrics: ['AdvertiserCost', 'Displays', 'Clicks', 'SalesPc30dPv24h', 'RevenueGeneratedPc30dPv24h'],
       startDate: sd, endDate: ed, format: 'json', timezone: 'Asia/Seoul',
     };
     const res = await fetchT(`https://api.criteo.com/${V}/statistics/report`, {
@@ -146,7 +146,7 @@ module.exports = {
     let j; try { j = JSON.parse(text); } catch { j = text; }
     if (!res.ok) throw new Error('크리테오 통계 실패: ' + (typeof j === 'string' ? j.slice(0, 200) : JSON.stringify(j)));
 
-    let spend = 0, conv = 0, rev = 0;
+    let spend = 0, conv = 0, rev = 0, imp = 0, clk = 0;
     if (j && Array.isArray(j.columns) && Array.isArray(j.data)) {
       // 컬럼형 응답: { columns:[지표명], data:[[행값,...]], rows:행수 }
       const idx = {};
@@ -154,6 +154,7 @@ module.exports = {
       const get = (row, name) => { const i = idx[name.toLowerCase()]; return i == null ? 0 : +row[i] || 0; };
       for (const row of (j.data || [])) {
         spend += get(row, 'AdvertiserCost');
+        imp += get(row, 'Displays'); clk += get(row, 'Clicks');
         conv += get(row, 'SalesPc30dPv24h');
         rev += get(row, 'RevenueGeneratedPc30dPv24h');
       }
@@ -162,6 +163,7 @@ module.exports = {
       const rows = j.Rows || j.rows || j.data || (Array.isArray(j) ? j : []);
       for (const r of rows) {
         spend += +(r.AdvertiserCost ?? r.advertiserCost ?? 0);
+        imp += +(r.Displays ?? r.displays ?? 0); clk += +(r.Clicks ?? r.clicks ?? 0);
         conv += +(r.SalesPc30dPv24h ?? r.salesPc30dPv24h ?? 0);
         rev += +(r.RevenueGeneratedPc30dPv24h ?? r.revenueGeneratedPc30dPv24h ?? 0);
       }
@@ -170,6 +172,7 @@ module.exports = {
     const data = [{
       platform: '크리테오',
       spend: Math.round(spend), conversions: Math.round(conv), convValue: Math.round(rev),
+      imp: Math.round(imp), clk: Math.round(clk), // 노출(Displays)·클릭(Clicks) — 이전엔 metric 미요청으로 결측
       buyCnt: Math.round(conv), buyVal: Math.round(rev), cartCnt: 0, cartVal: 0, // 크리테오 sales=구매, 장바구니 별도 미제공
       balance: bal, currency: 'KRW', note: bal == null ? '잔액=Retail Media 연동시' : '',
     }];
