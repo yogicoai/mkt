@@ -2,6 +2,9 @@
 .env
 .env.local
 .env.*.local
+.env.bak*
+.env.backup*
+*.env.bak
 
 # dependencies / build
 node_modules/
